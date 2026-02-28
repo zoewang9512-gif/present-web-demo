@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Present | Writing</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
+
+<style>
+    /* 然后在这里引用它 */
+    body { 
+        font-family: 'EB Garamond', serif; 
+    }
+</style>
+    <style>
+        :root { --bg: #F7F2EE; --text: #3C3C3C; --muted: #8E8E8E; }
+        body { background-color: var(--bg); font-family: 'EB Garamond', serif; margin: 0; display: flex; justify-content: center; }
+        .writing-container { width: 90%; max-width: 700px; margin-top: 15vh; padding: 20px; }
+        .date-header { color: var(--muted); letter-spacing: 3px; font-size: 0.8rem; margin-bottom: 40px; text-transform: uppercase; }
+        textarea { width: 100%; height: 50vh; border: none; background: transparent; font-size: 1.5rem; line-height: 2.0; color: var(--text); outline: none; resize: none; font-family: inherit; }
+        #status-msg { margin-top: 30px; font-style: italic; color: #A08577; min-height: 24px; font-size: 0.9rem; letter-spacing: 1px; }
+        .footer-nav { position: fixed; bottom: 50px; right: 50px; }
+        button { background: none; border: 1px solid var(--text); padding: 12px 30px; cursor: pointer; color: var(--text); font-family: inherit; text-transform: uppercase; letter-spacing: 3px; font-size: 0.8rem; transition: 0.4s; }
+        button:hover { background: var(--text); color: var(--bg); }
+    </style>
+</head>
+<body>
+<div class="writing-container">
+    <div id="currentDate" class="date-header">LOADING...</div>
+    <textarea id="entryField" placeholder="What's on your mind?" autofocus></textarea>
+    <div id="status-msg"></div>
+</div>
+<div class="footer-nav">
+    <button onclick="saveAndFade()">Save This Moment</button>
+</div>
+<script>
+    const S_URL = 'https://spnwqlumhjwbehbrwaxd.supabase.co'; // 这里的 h 已经补上了
+    const S_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbndxbHVtaGp3YmVoYnJ3YXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwMDgyODEsImV4cCI6MjA4NzU4NDI4MX0.XPjx_aQAb3G4hg9fTH5IZJj7k4ReJnUkLYjjWTx2J6s';
+    const supabaseClient = supabase.createClient(S_URL, S_KEY);
+
+    document.getElementById('currentDate').innerText = new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).toUpperCase();
+
+    async function saveAndFade() {
+        const field = document.getElementById('entryField');
+        const content = field.value.trim();
+        const status = document.getElementById('status-msg');
+        if (!content) return;
+        field.disabled = true;
+        status.innerText = "Syncing with the clouds...";
+        try {
+            const { error } = await supabaseClient.from('entries').insert([{ content: content, word_count: content.length }]);
+            if (error) throw error;
+            field.style.transition = "opacity 2s";
+            field.style.opacity = "0";
+            status.innerText = "Stored in time.";
+            setTimeout(() => { window.location.href = 'index.html'; }, 2500);
+        } catch (err) {
+            status.innerText = "Failed to sync. Please try again.";
+            field.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>

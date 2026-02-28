@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Timeline | Present</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #F7F2EE; font-family: 'EB Garamond', serif; margin: 0; color: #3C3C3C; display: flex; flex-direction: column; align-items: center; }
+        .nav-header { width: 90%; max-width: 800px; padding: 40px 0; display: flex; justify-content: space-between; align-items: center; }
+        .back-link { text-decoration: none; color: #8E8E8E; font-size: 0.9rem; letter-spacing: 1px; }
+        
+        .timeline-container { width: 90%; max-width: 600px; margin-top: 20px; }
+        .entry-card { margin-bottom: 60px; opacity: 0; transform: translateY(20px); animation: fadeInUp 1s forwards; }
+        .date { font-size: 0.8rem; color: #8E8E8E; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+        .content { font-size: 1.2rem; line-height: 1.6; font-style: italic; }
+        
+        #loading-status { margin-top: 100px; color: #8E8E8E; font-style: italic; }
+
+        @keyframes fadeInUp { to { opacity: 1; transform: translateY(0); } }
+        /* 通用高级感重置 */
+:root {
+    --bg-color: #F7F2EE;
+    --text-main: #3C3C3C;
+    --text-muted: #8E8E8E;
+    --accent: #A08577;
+}
+
+body { 
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    font-family: 'EB Garamond', serif;
+    line-height: 1.8; /* 增加行间距，产生呼吸感 */
+    -webkit-font-smoothing: antialiased; /* 让字体在 Mac 上更锐利 */
+}
+
+/* 让所有输入框和按钮都有丝滑的过渡 */
+* { transition: all 0.4s ease-in-out; }
+@keyframes fadeInDelayed {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.ai-echo {
+    /* 增加一点点毛玻璃或者特殊的背景感 */
+    background: rgba(160, 133, 119, 0.03);
+    border-radius: 4px;
+}
+    </style>
+</head>
+<body>
+
+<div class="nav-header">
+    <a href="index.html" class="back-link">← BACK</a>
+    <span style="letter-spacing: 3px; font-size: 0.8rem;">TIMELINE</span>
+</div>
+
+<div id="loading-status">Retrieving your memories...</div>
+<div id="timeline" class="timeline-container"></div>
+
+<script>
+    // 依然用你那个带 'h' 的 Project ID
+    const S_URL = 'https://spnwqlumhjwbehbrwaxd.supabase.co';
+    const S_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbndxbHVtaGp3YmVoYnJ3YXhkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIwMDgyODEsImV4cCI6MjA4NzU4NDI4MX0.XPjx_aQAb3G4hg9fTH5IZJj7k4ReJnUkLYjjWTx2J6s';
+    const supabaseClient = supabase.createClient(S_URL, S_KEY);
+
+    async function loadEntries() {
+        const timeline = document.getElementById('timeline');
+        const loader = document.getElementById('loading-status');
+
+        try {
+            const { data, error } = await supabaseClient
+                .from('entries')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) throw error;
+
+            loader.style.display = 'none';
+
+            if (!data || data.length === 0) {
+                loader.innerText = "No memories captured yet.";
+                loader.style.display = 'block';
+                return;
+            }
+
+            data.forEach((entry, index) => {
+                const dateObj = new Date(entry.created_at);
+                const dateString = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+                
+                const card = document.createElement('div');
+                card.className = 'entry-card';
+                card.style.animationDelay = `${index * 0.2}s`;
+                
+                // ✨ 这里是带 AI Echo 的渲染逻辑
+                let aiEchoHtml = "";
+                if (index === 0) {
+                    aiEchoHtml = `
+                        <div class="ai-echo" style="margin-top: 25px; padding: 20px; border-top: 1px solid #E5E0DB; opacity: 0; animation: fadeInDelayed 3s forwards 1.5s;">
+                            <span style="font-size: 0.7rem; color: #A08577; letter-spacing: 2px; text-transform: uppercase;">The Echo · Tomorrow's Voice</span>
+                            <p style="font-style: italic; font-size: 1.1rem; color: #A08577; margin-top: 10px; line-height: 1.6;">
+                                "It seems you're finding strength in the quiet today. Your words carry a subtle shift in perspective—perhaps the answer you're looking for is already within this silence."
+                            </p>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="date">${dateString}</div>
+                    <div class="content">${entry.content}</div>
+                    ${aiEchoHtml}
+                `;
+                timeline.appendChild(card);
+            });
+
+        } catch (err) {
+            // ✅ 就是这里！刚才漏掉了 catch 块
+            console.error("Fetch error:", err);
+            loader.innerText = "Failed to load memories. Check console for details.";
+        }
+    }
+
+    loadEntries();
+</script>
+</script>
+</body>
+</html>
